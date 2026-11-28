@@ -327,28 +327,43 @@ export function registerGame(io) {
     socket.on("disconnect", () => {
       const r = room();
       if (!r) return;
+
+      const player = r.players.find((p) => p.id === socket.id);
+      if (!player) return;
+
       if (r.phase === "lobby") {
         r.players = r.players.filter((p) => p.id !== socket.id);
+
+        if (!r.players.length) {
+          clear(r);
+          rooms.delete(r.code);
+          secret.delete(r.code);
+          return;
+        }
       } else {
-        const p = r.players.find((x) => x.id === socket.id);
-        if (p) {
-          p.connected = false;
-          p.disconnectedAt = Date.now();
-        } // keep them (score, photos), just skip them
+        player.connected = false;
+        player.disconnectedAt = Date.now();
+
         setTimeout(() => {
-          if (rooms.has(r.code)) {
-            checkPhotosDone(r);
-            checkGuessesDone(r);
+          if (rooms.get(r.code) !== r) return;
+
+          if (!present(r).length) {
+            clear(r);
+            rooms.delete(r.code);
+            secret.delete(r.code);
+            return;
           }
+
+          checkPhotosDone(r);
+          checkGuessesDone(r);
         }, GRACE_MS + 100);
       }
-      if (!online(r).length) {
-        clear(r);
-        rooms.delete(r.code);
-        secret.delete(r.code);
-        return;
+
+      const remaining = online(r);
+      if (r.hostId === socket.id && remaining.length) {
+        r.hostId = remaining[0].id;
       }
-      if (r.hostId === socket.id) r.hostId = online(r)[0].id;
+
       broadcast(r);
       checkPhotosDone(r);
       checkGuessesDone(r);
