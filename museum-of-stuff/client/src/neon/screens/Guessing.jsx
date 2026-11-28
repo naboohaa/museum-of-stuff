@@ -12,6 +12,8 @@ export default function Guessing({ room, myId }) {
   if (!photo) return null;
   const isOwner = photo.ownerId === myId;
   const owner = room.players.find((p) => p.id === photo.ownerId);
+  const exhibits = room.photos.filter((p) => p.ownerId === photo.ownerId);
+  const exhibitNumber = exhibits.findIndex((p) => p.id === photo.id) + 1;
   const submit = (e) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -21,8 +23,8 @@ export default function Guessing({ room, myId }) {
   return (
     <section className="space-y-4">
       <p className="text-center text-sm opacity-70">
-        ARTIFACT {room.currentPhotoIndex + 1} OF {room.photos.length} · found by{" "}
-        {owner?.name}
+        {owner?.name}’s exhibition · Artifact {exhibitNumber} of{" "}
+        {exhibits.length}
       </p>
       <div className="panel p-2">
         <img
