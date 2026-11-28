@@ -1,0 +1,27 @@
+import React,{useEffect,useState} from 'react';
+import {socket} from '../../socket.js';
+import Countdown from '../Countdown.jsx';
+export default function Guessing({room,myId}){
+ const photo=room.photos[room.currentPhotoIndex];
+ const [text,setText]=useState('');const [sent,setSent]=useState(false);
+ useEffect(()=>{setText('');setSent(false);},[photo?.id]);
+ if(!photo)return null;
+ const isOwner=photo.ownerId===myId;
+ const owner=room.players.find(p=>p.id===photo.ownerId);
+ const submit=e=>{e.preventDefault();if(!text.trim())return;socket.emit('submitGuess',{photoId:photo.id,text:text.trim()});setSent(true);};
+ return <section className="space-y-4">
+  <p className="text-center text-sm opacity-70">ARTIFACT {room.currentPhotoIndex+1} OF {room.photos.length} · found by {owner?.name}</p>
+  <div className="panel p-2"><img src={photo.imageDataUrl} className="w-full max-h-[50vh] object-contain rounded-lg"/></div>
+  <Countdown phaseEndsAt={room.phaseEndsAt} total={20}/>
+  {isOwner
+   ?<div className="panel text-center"><div className="text-5xl mb-2 flicker">🔬</div><p className="title text-xl">Your artifact is being studied…</p></div>
+   :sent
+    ?<div className="panel text-center pop"><p className="title text-xl glow-cyan">THEORY SUBMITTED</p><p className="mt-2 italic">“{text}”</p></div>
+    :<form onSubmit={submit} className="space-y-3">
+      <h2 className="title text-xl text-center">Year 2126. What was this ancient artifact used for?</h2>
+      <input className="field" autoFocus maxLength={140} placeholder="e.g. ceremonial helmet for tiny kings" value={text} onChange={e=>setText(e.target.value)}/>
+      <button className="btn" disabled={!text.trim()}>SUBMIT THEORY</button>
+     </form>}
+  <p className="text-center text-sm opacity-60">{(room.guessedPlayerIds||[]).length} theories submitted</p>
+ </section>;
+}
