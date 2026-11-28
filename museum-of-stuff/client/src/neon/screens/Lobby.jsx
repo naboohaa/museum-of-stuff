@@ -1,7 +1,8 @@
 import React from 'react';
 import {socket} from '../../socket.js';
-const MIN_PLAYERS=2;
+const MIN_PLAYERS_FALLBACK=3;
 export default function Lobby({room,myId}){
+ const MIN_PLAYERS=room.minPlayers??MIN_PLAYERS_FALLBACK; // server sends this (env MIN_PLAYERS, default 3)
  const isHost=room.hostId===myId;
  return <section className="space-y-6 text-center">
   <div className="panel">
