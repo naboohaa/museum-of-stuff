@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import IsoRoom from "../museum/IsoRoom.jsx";
 
 // Final screen: a museum with one isometric room per player. Tap an exhibit to read its placard.
@@ -9,22 +9,17 @@ export default function Museum({ room, myId }) {
   const board = [...room.players].sort((a, b) => b.score - a.score);
   const winner = board[0];
 
-  // one room per player that donated at least one photo, best score first
-  const rooms = useMemo(
-    () =>
-      board
-        .map((p) => ({
-          player: p,
-          photos: room.photos.filter((x) => x.ownerId === p.id).slice(0, 3),
-        }))
-        .filter((r) => r.photos.length),
-    [room.players, room.photos]
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+  const rooms = room.players
+    .map((player) => ({
+      player,
+      photos: room.photos.filter((photo) => photo.ownerId === player.id),
+    }))
+    .filter(({ photos }) => photos.length);
   const [ri, setRi] = useState(0);
   const [sel, setSel] = useState(0);
   const cur = rooms[Math.min(ri, rooms.length - 1)];
 
-  const exhibits = (cur?.photos || []).map((photo) => {
+  const exhibits = (cur?.photos || []).map((photo, index) => {
     const result = room.results.find((x) => x.photoId === photo.id);
     const weird = result?.guesses?.find(
       (g) => g.playerId === result.weirdestPlayerId
@@ -36,7 +31,8 @@ export default function Museum({ room, myId }) {
       weird,
       title,
       number: room.photos.findIndex((x) => x.id === photo.id) + 1,
-      label: `Exhibit ${sel + 1}: ${title}`,
+      label: weird?.text || title,
+      displayNumber: index + 1,
     };
   });
   const goRoom = (i) => {
@@ -101,8 +97,24 @@ export default function Museum({ room, myId }) {
 
           <IsoRoom exhibits={exhibits} selected={sel} onSelect={setSel} />
           <p className="text-center text-xs opacity-70 -mt-1 mb-3">
-            Tap a painting or the glass case to read its placard
+            Select an artifact or its label to read the curator’s placard.
           </p>
+
+          <ul className="mb-3 grid gap-2 sm:grid-cols-3" aria-label="Exhibit labels">
+            {exhibits.map((exhibit, index) => (
+              <li key={exhibit.photo.id}>
+                <button
+                  type="button"
+                  className="mz-tab h-full w-full break-words text-left"
+                  aria-current={sel === index}
+                  onClick={() => setSel(index)}
+                >
+                  <span className="block text-xs opacity-70">Artifact {exhibit.displayNumber}</span>
+                  {exhibit.label}
+                </button>
+              </li>
+            ))}
+          </ul>
 
           {ex && (
             <article className="mz-plaque" aria-live="polite">
