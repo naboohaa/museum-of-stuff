@@ -1,1 +1,0 @@
-import React from 'react';import {RARITIES} from '../../../shared/constants.js';export default function RarityBadge({rarity}){return <span style={{color:RARITIES.find(r=>r.name===rarity)?.color}}>{rarity}</span>}

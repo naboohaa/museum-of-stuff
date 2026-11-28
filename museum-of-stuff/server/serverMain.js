@@ -1,6 +1,6 @@
 // Entry point that uses server/gameServer.js (full phase machine).
 // Run from the project folder: node server/serverMain.js
-// Same as server/index.js but with a 5MB socket buffer for base64 photos.
+// Express + Socket.io entry, with a 5MB socket buffer for base64 photos.
 import 'dotenv/config';
 import express from 'express';
 import {createServer} from 'node:http';

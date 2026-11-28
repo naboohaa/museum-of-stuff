@@ -52,7 +52,8 @@ If a phone drops its connection (for example while the camera app is open), it r
 | `server/judge.js` | AI judge (teammate) |
 | `client/neon.html` | Entry page for the neon client |
 | `client/src/neon/App.jsx` | Listens for `roomState`, switches screen on `room.phase` |
-| `client/src/neon/screens/*` | Home, Lobby, Photos, Guessing, Results (Museum is `client/src/screens/Museum.jsx`) |
+| `client/src/neon/screens/*` | Home, Lobby, Photos, Guessing, Results, Museum (final screen) |
+| `client/src/neon/museum/IsoRoom.jsx` | The isometric museum room (SVG) used by the Museum screen |
 | `client/src/neon/Countdown.jsx` | Countdown bar from `room.phaseEndsAt` |
 | `client/src/neon/fakeRooms.js` | Fake room data for `?fake=` |
 

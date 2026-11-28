@@ -1,1 +1,0 @@
-import React,{useEffect,useState} from 'react';export default function Timer({phaseEndsAt}){const [now,setNow]=useState(Date.now());useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),200);return()=>clearInterval(t)},[]);return <span>{phaseEndsAt?Math.max(0,Math.ceil((phaseEndsAt-now)/1000)):0}s</span>}
