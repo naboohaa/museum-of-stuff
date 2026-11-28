@@ -27,7 +27,7 @@
 
 ### 2:05 to 2:35, results
 - Point at the badges: **INTERESTING** gets +100, **GENERIC** ("headphones") gets 0, and the crowned **WEIRDEST** gets +50.
-> "And the photographer gets points too if their object inspired at least one interesting guess. So you're rewarded for finding weird stuff."
+> "And the photographer earns the highest base score their object inspired. If any two guesses describe the same use, the photographer gets zero for that object."
 
 ### 2:35 to 3:00, museum and close (speaker 3)
 - Jump to the Museum screen (skip ahead with `?fake=museum` if time is tight).

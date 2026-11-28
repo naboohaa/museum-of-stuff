@@ -35,22 +35,25 @@ export function score(photo, guesses, labels, aiWeirdestId, placard, title) {
     return {playerId: g.playerId, text: g.text, interesting, duplicate: !!l.duplicate || exactDup, points: 0,
       weirdness: w, tier: interesting && w !== null ? tierFor(w) : null};
   });
-  const anyInteresting = rows.some(r => r.interesting);
-  if (!anyInteresting) {
-    return {photoId: photo.id, guesses: rows, weirdestPlayerId: null, ownerPoints: 0,
-      title: title || 'Unremarkable Relic', placard: placard || 'Our curators found nothing remarkable to say about this object. Truly, the ancients were boring.'};
-  }
-  const base = r => r.tier ? r.tier.points : 100;
-  for (const r of rows) if (r.interesting && !r.duplicate) r.points = base(r);
   const eligible = rows.filter(r => r.interesting && !r.duplicate);
-  let weird = eligible.find(r => r.playerId === aiWeirdestId) || null;
-  if (!weird && eligible.length) weird = eligible[Math.floor(Math.random() * eligible.length)];
-  if (weird) weird.points += 50;
-  const w = weird || rows.find(r => r.interesting);
+  if (!eligible.length) {
+    return {photoId: photo.id, guesses: rows, weirdestPlayerId: null, ownerPoints: 0,
+      title: title && !rows.length ? title : 'Unremarkable Relic',
+      placard: placard && !rows.length ? placard : 'Our curators found no unique interpretation worth recording.'};
+  }
+
+  for (const r of eligible) r.points = r.tier?.points ?? 100;
+  const ownerPoints = rows.some(r => r.duplicate) ? 0 : Math.max(...eligible.map(r => r.points));
+  const highestRarity = Math.max(...eligible.map(r => r.weirdness ?? -1));
+  const rarest = eligible.filter(r => (r.weirdness ?? -1) === highestRarity);
+  const weird = rarest.find(r => r.playerId === aiWeirdestId) || rarest[Math.floor(Math.random() * rarest.length)];
+  weird.points += 50;
+
+  const matchesAI = weird.playerId === aiWeirdestId;
   return {
-    photoId: photo.id, guesses: rows, weirdestPlayerId: weird?.playerId ?? null, ownerPoints: Math.max(...rows.filter(r => r.interesting).map(base)), // photographer earns as much as the best theory their object inspired (before the weirdest bonus),
-    title: title || titleCase(w.text),
-    placard: placard || `Scholars of 2126 agree with total confidence: this artifact was a ${w.text.trim().replace(/[.!]+$/, '')}.`,
+    photoId: photo.id, guesses: rows, weirdestPlayerId: weird.playerId, ownerPoints,
+    title: (matchesAI && title) || titleCase(weird.text),
+    placard: (matchesAI && placard) || `Scholars of 2126 agree with total confidence: this artifact was a ${weird.text.trim().replace(/[.!]+$/, '')}.`,
   };
 }
 
@@ -65,7 +68,7 @@ For each guess decide:
 - weirdness: an integer 0-100 for how unexpected and imaginative the guess is compared with what most people would say. 0-10 = literally correct or obvious, 30-50 = mildly creative, 60-80 = genuinely funny or wacky, 90+ = unforgettable.
 - interesting: true if it is creative, funny or wacky. false if it is generic, boring or literally correct (e.g. "a cup", "for drinking", "headphones").
 - duplicate: true if it is basically the same idea as another guess in this list (all guesses sharing that idea are duplicates).
-Then pick weirdestPlayerId: the playerId of the single weirdest, most creative guess (null if none are interesting).
+Then pick weirdestPlayerId: the playerId of the interesting, nonduplicate guess with the highest weirdness (null if none qualify).
 Write title: a 2-6 word museum exhibit name based on the weirdest guess.
 Write placard: 1-2 sentences in the voice of a pompous 2126 museum curator, confidently explaining the object based on the weirdest guess. Do not mention the game or players.
 
