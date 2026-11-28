@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+:root{--pink:#ff3ec9;--cyan:#2ef2ff;--yellow:#ffe14d;--bg:#0b0420;--panel:#1a0b3d}
+html{background:#0b0420}
+body{margin:0;min-height:100vh;color:#f4eaff;font-family:'Space Grotesk',system-ui,sans-serif;
+ background:radial-gradient(ellipse at 50% 120%,#5b1a8a 0%,transparent 60%),linear-gradient(#0b0420,#14063a);background-attachment:fixed}
+/* retro sun grid at the bottom of the screen */
+body::before{content:'';position:fixed;inset:auto 0 0 0;height:35vh;pointer-events:none;z-index:-1;
+ background:linear-gradient(transparent 0 0),repeating-linear-gradient(90deg,rgba(255,62,201,.35) 0 2px,transparent 2px 60px),repeating-linear-gradient(0deg,rgba(255,62,201,.35) 0 2px,transparent 2px 40px);
+ transform:perspective(300px) rotateX(60deg);transform-origin:bottom;mask-image:linear-gradient(transparent,black)}
+.title{font-family:'Orbitron',sans-serif;font-weight:900;letter-spacing:.04em;text-shadow:0 0 8px var(--pink),0 0 24px var(--pink)}
+.glow-cyan{color:var(--cyan);text-shadow:0 0 8px var(--cyan),0 0 20px var(--cyan)}
+.panel{background:rgba(26,11,61,.85);border:2px solid var(--cyan);border-radius:18px;box-shadow:0 0 18px rgba(46,242,255,.35),inset 0 0 18px rgba(46,242,255,.12);padding:20px}
+.btn{display:block;width:100%;font-family:'Orbitron',sans-serif;font-weight:900;font-size:1.2rem;padding:18px;border-radius:14px;border:none;cursor:pointer;
+ color:#0b0420;background:linear-gradient(90deg,var(--pink),#ff8a3d);box-shadow:0 0 20px rgba(255,62,201,.6);transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;box-shadow:none}
+.btn-alt{background:linear-gradient(90deg,var(--cyan),#7c5cff)}
+.field{width:100%;box-sizing:border-box;font-size:1.25rem;padding:16px;border-radius:14px;border:2px solid #7c5cff;background:#0b0420;color:#fff;outline:none}
+.field:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(46,242,255,.5)}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;padding:4px 10px;border-radius:999px}
+.b-interesting{background:var(--cyan);color:#0b0420}
+.b-generic{background:#4b4466;color:#d8d0ee}
+.b-duplicate{background:#ff5252;color:#fff}
+.weirdest{border-color:var(--yellow)!important;box-shadow:0 0 22px rgba(255,225,77,.6)!important}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .5s ease-out both}
+@keyframes flicker{0%,100%{opacity:1}50%{opacity:.75}}
+.flicker{animation:flicker 2s infinite}
