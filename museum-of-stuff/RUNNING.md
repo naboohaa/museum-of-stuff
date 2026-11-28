@@ -30,8 +30,7 @@ http://localhost:5173/neon.html?fake=home
 Fake data lives in `client/src/neon/fakeRooms.js`.
 
 ## Production / demo mode (one server, one port)
-1. Make the new client the default: in `client/index.html` change
-   `src="/src/main.jsx"` to `src="/src/neon/main.jsx"`.
+1. (Already done) `client/index.html` loads the neon client, and `npm start` / `npm run dev` use `server/serverMain.js`.
 2. Build and run:
 ```bash
 npx vite build

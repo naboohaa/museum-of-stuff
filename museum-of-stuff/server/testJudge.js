@@ -1,4 +1,35 @@
+// Run: npm run test:judge   (or node server/testJudge.js)
+// 1) checks the scoring rules in code  2) calls the real judge on server/sample.png
 import assert from 'node:assert/strict';
-import {judge} from './judge.js';
-const result=await judge({id:'p',ownerId:'o',imageDataUrl:''},[{photoId:'p',playerId:'a',text:'A sacred rain summoner'},{photoId:'p',playerId:'b',text:'A sacred rain summoner'}]);
-assert.equal(result.ownerPoints,0);assert.ok(result.guesses.every(g=>g.duplicate&&g.points>0));console.log(result);
+import fs from 'node:fs';
+import {score, judge} from './judge.js';
+
+const photo = {id: 'p', ownerId: 'o', imageDataUrl: ''};
+const G = (playerId, text) => ({photoId: 'p', playerId, text});
+const pts = r => Object.fromEntries(r.guesses.map(g => [g.playerId, g.points]));
+
+// All generic: nobody scores, owner included
+let r = score(photo, [G('a', 'a cup'), G('b', 'for drinking')], [{playerId: 'a'}, {playerId: 'b'}], 'a');
+assert.deepEqual(pts(r), {a: 0, b: 0}); assert.equal(r.ownerPoints, 0); assert.equal(r.weirdestPlayerId, null);
+
+// Mixed: interesting +100, weirdest +50, generic 0, owner +100
+r = score(photo, [G('a', 'tiny king helmet'), G('b', 'a cup'), G('c', 'ear shrine')],
+  [{playerId: 'a', interesting: true}, {playerId: 'b'}, {playerId: 'c', interesting: true}], 'c');
+assert.deepEqual(pts(r), {a: 100, b: 0, c: 150}); assert.equal(r.ownerPoints, 100); assert.equal(r.weirdestPlayerId, 'c');
+
+// Duplicates get 0 and can't win weirdest; owner still gets 100
+r = score(photo, [G('a', 'Sacred rain summoner'), G('b', 'sacred rain summoner!'), G('c', 'moon phone')],
+  [{playerId: 'a', interesting: true}, {playerId: 'b', interesting: true}, {playerId: 'c', interesting: true}], 'a');
+assert.deepEqual(pts(r), {a: 0, b: 0, c: 150}); assert.equal(r.weirdestPlayerId, 'c'); assert.equal(r.ownerPoints, 100);
+console.log('scoring rules: OK');
+
+// Real call on the sample image (falls back to the heuristic if MOCK_AI=true or no key)
+const img = 'data:image/png;base64,' + fs.readFileSync(new URL('./sample.png', import.meta.url)).toString('base64');
+const t = Date.now();
+const res = await judge({id: 'sample', ownerId: 'o', imageDataUrl: img}, [
+  G('a', 'a red ball'),
+  G('b', 'ceremonial lollipop used to hypnotize tax collectors'),
+  G('c', 'portable sun for very small planets'),
+]);
+console.log(`judge returned in ${Date.now() - t} ms${res.mock ? ' (FALLBACK, not the AI)' : ' (AI)'}:`);
+console.log(JSON.stringify(res, null, 2));
