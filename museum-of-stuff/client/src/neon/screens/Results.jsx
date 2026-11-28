@@ -31,13 +31,12 @@ function Badge({ g }) {
     </span>
   );
 }
-export default function Results({ room, myId }) {
+export default function Results({ room }) {
   const r = room.results[room.results.length - 1];
   if (!r) return null;
   const photo = room.photos.find((p) => p.id === r.photoId);
   const owner = room.players.find((p) => p.id === photo?.ownerId);
   const name = (id) => room.players.find((p) => p.id === id)?.name || "???";
-  const ranked = [...room.players].sort((a, b) => b.score - a.score);
   return (
     <section className="space-y-4">
       <h1 className="title text-3xl text-center">THE VERDICT</h1>
@@ -102,22 +101,6 @@ export default function Results({ room, myId }) {
           +<CountUp to={r.ownerPoints} delay={r.guesses.length * 250 + 300} />
         </b>
       </p>
-      <div className="panel">
-        <h2 className="title text-lg mb-2">LEADERBOARD</h2>
-        {ranked.map((p, i) => (
-          <div
-            key={p.id}
-            className={`flex justify-between py-1 ${
-              p.id === myId ? "accent font-semibold" : ""
-            }`}
-          >
-            <span>
-              {i + 1}. {p.name}
-            </span>
-            <span>{p.score}</span>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }

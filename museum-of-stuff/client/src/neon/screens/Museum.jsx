@@ -6,8 +6,6 @@ import IsoRoom from "../museum/IsoRoom.jsx";
 export default function Museum({ room, myId }) {
   const name = (id) =>
     room.players.find((p) => p.id === id)?.name || "Unknown historian";
-  const board = [...room.players].sort((a, b) => b.score - a.score);
-  const winner = board[0];
 
   const rooms = room.players
     .map((player) => ({
@@ -17,6 +15,7 @@ export default function Museum({ room, myId }) {
     .filter(({ photos }) => photos.length);
   const [ri, setRi] = useState(0);
   const [sel, setSel] = useState(0);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
   const cur = rooms[Math.min(ri, rooms.length - 1)];
 
   const exhibits = (cur?.photos || []).map((photo, index) => {
@@ -40,6 +39,10 @@ export default function Museum({ room, myId }) {
     setSel(0);
   };
   const ex = exhibits[sel] || exhibits[0];
+
+  if (showLeaderboard) {
+    return <Leaderboard room={room} myId={myId} onBack={() => setShowLeaderboard(false)} />;
+  }
 
   return (
     <section className="mz-wrap">
@@ -178,34 +181,40 @@ export default function Museum({ room, myId }) {
         </p>
       )}
 
-      <div className="mt-8 max-w-md mx-auto">
-        {winner && (
-          <div className="text-center mb-5">
-            <div className="text-5xl">🏆</div>
-            <p className="mz-kicker mt-2">Most Cooked Historian</p>
-            <p className="text-3xl font-bold mt-1">{winner.name}</p>
-            <p className="text-sm opacity-70">
-              {winner.score} points of pure misinformation
-            </p>
-          </div>
-        )}
-        <ol className="rounded-sm border border-[#6b5326] bg-black/30 divide-y divide-[#3d301b]">
-          {board.map((p, i) => (
-            <li
-              key={p.id}
-              className={`flex justify-between px-4 py-2 ${
-                i === 0 ? "text-[#f3d27a] font-bold" : ""
-              }`}
-            >
-              <span>
-                {i + 1}. {p.name}
-                {p.id === myId ? " (you)" : ""}
-              </span>
-              <span>{p.score}</span>
+      <button type="button" className="btn mt-6" onClick={() => setShowLeaderboard(true)}>
+        View final leaderboard
+      </button>
+    </section>
+  );
+}
+
+function Leaderboard({ room, myId, onBack }) {
+  const board = [...room.players].sort((a, b) => b.score - a.score);
+
+  return (
+    <section className="mz-wrap space-y-4">
+      <h1 className="title text-3xl text-center">Final leaderboard</h1>
+      <ol className="rounded-sm border border-[#6b5326] bg-black/30 divide-y divide-[#3d301b]">
+        {board.map((player) => {
+          const rank = board.findIndex((entry) => entry.score === player.score) + 1;
+          return (
+            <li key={player.id} className={`flex items-start justify-between gap-4 px-4 py-3 ${rank === 1 ? "text-[#f3d27a]" : ""}`}>
+              <div>
+                <p className="font-bold">
+                  {rank}. {player.name}{player.id === myId ? " (you)" : ""}
+                </p>
+                <p className="text-xs opacity-80">
+                  Guessing {player.historianPoints ?? 0} · Photography {player.curatorPoints ?? 0}
+                </p>
+              </div>
+              <span className="shrink-0 font-bold">{player.score} pts</span>
             </li>
-          ))}
-        </ol>
-      </div>
+          );
+        })}
+      </ol>
+      <button type="button" className="btn" onClick={onBack}>
+        Back to the exhibition
+      </button>
     </section>
   );
 }

@@ -83,7 +83,7 @@ export default function App() {
       );
       break;
     case "results":
-      screen = <Results room={room} myId={myId} />;
+      screen = <Results room={room} />;
       break;
     case "museum":
       screen = <Museum room={room} myId={myId} />;
