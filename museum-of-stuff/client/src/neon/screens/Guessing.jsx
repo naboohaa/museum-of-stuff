@@ -4,21 +4,22 @@ import Countdown from "../Countdown.jsx";
 export default function Guessing({ room, myId }) {
   const photo = room.photos[room.currentPhotoIndex];
   const [text, setText] = useState("");
-  const [sent, setSent] = useState(false);
+  const sent = (room.guessedPlayerIds || []).includes(myId);
   useEffect(() => {
     setText("");
-    setSent(false);
   }, [photo?.id]);
   if (!photo) return null;
   const isOwner = photo.ownerId === myId;
   const owner = room.players.find((p) => p.id === photo.ownerId);
   const exhibits = room.photos.filter((p) => p.ownerId === photo.ownerId);
   const exhibitNumber = exhibits.findIndex((p) => p.id === photo.id) + 1;
-  const submit = (e) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    socket.emit("submitGuess", { photoId: photo.id, text: text.trim() });
-    setSent(true);
+  const submit = (event) => {
+    event.preventDefault();
+    const guess = text.trim();
+
+    if (!guess || sent) return;
+
+    socket.emit("submitGuess", { photoId: photo.id, text: guess });
   };
   return (
     <section className="space-y-4">
