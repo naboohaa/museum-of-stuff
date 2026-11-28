@@ -2,41 +2,59 @@ import React, { useState } from "react";
 import { socket } from "../../socket.js";
 import Countdown from "../Countdown.jsx";
 
-// Resize to max 800px wide and return a JPEG data URL.
 async function compress(file) {
-  const img = await new Promise((res, rej) => {
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = rej;
-    i.src = URL.createObjectURL(file);
-  });
-  const scale = Math.min(1, 800 / img.width);
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(img.src);
-  return c.toDataURL("image/jpeg", 0.7);
+  const url = URL.createObjectURL(file);
+
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("Image could not be opened"));
+      image.src = url;
+    });
+
+    const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    return canvas.toDataURL("image/jpeg", 0.7);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export default function Photos({ room, myId }) {
   const mine = room.photos.filter((p) => p.ownerId === myId);
   const [busy, setBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const done = mine.length >= 3;
-  const onFile = async (e) => {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (!f) return;
+
+  const onFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setPhotoError("");
     setBusy(true);
+
     try {
-      socket.emit("submitPhoto", { imageDataUrl: await compress(f) });
+      const imageDataUrl = await compress(file);
+      socket.emit("submitPhoto", { imageDataUrl });
+    } catch {
+      setPhotoError(
+        "Couldn’t open that photo. Try taking another one or uploading a JPEG or PNG."
+      );
     } finally {
       setBusy(false);
     }
   };
+
   return (
     <section className="space-y-4">
       <h1 className="title text-3xl text-center">COLLECT 3 RELICS</h1>
@@ -66,6 +84,11 @@ export default function Photos({ room, myId }) {
         ))}
       </div>
       <p className="title text-center text-2xl">{mine.length}/3</p>
+      {photoError && (
+        <p role="alert" className="panel text-center">
+          {photoError}
+        </p>
+      )}
       {done ? (
         <p className="panel text-center accent">
           All relics logged! Waiting for the other historians…
