@@ -28,7 +28,7 @@ export default function Results({room,myId}){
    {r.guesses.map((g,i)=>{const w=g.playerId===r.weirdestPlayerId;return <li key={g.playerId} className={`panel p-4 pop ${w?'weirdest':''}`} style={{animationDelay:`${i*0.25}s`}}>
     <div className="flex justify-between items-start gap-2">
      <div><p className="text-lg font-semibold">{w&&'👑 '}“{g.text}”</p><p className="text-sm opacity-70">— {name(g.playerId)}{w&&<b className="text-[#ffe14d]"> · WEIRDEST</b>}</p></div>
-     <div className="text-right shrink-0"><div className="title text-2xl text-[#ffe14d]" style={{textShadow:'none'}}>+<CountUp to={g.points} delay={i*250+300}/></div><Badge g={g}/></div>
+     <div className="text-right shrink-0"><div className="title text-2xl text-[#ffe14d]" style={{textShadow:'none'}}>+<CountUp to={g.points} delay={i*250+300}/></div><Badge g={g}/>{g.tier&&!g.duplicate&&g.points>0&&<div className="text-xs mt-1 font-semibold uppercase tracking-wide" style={{color:g.tier.color}}>{g.tier.name}</div>}</div>
     </div>
    </li>;})}
    {!r.guesses.length&&<li className="panel text-center opacity-70">No theories were submitted. The artifact remains a mystery.</li>}

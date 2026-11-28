@@ -12,6 +12,17 @@ const ai = MOCK ? null : new GoogleGenAI({apiKey: KEY});
 const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
 const titleCase = t => t.trim().replace(/\s+/g, ' ').slice(0, 60).replace(/\b\w/g, c => c.toUpperCase());
 
+// Rarity tiers: the AI rates how unexpected each guess is (weirdness 0-100); CODE turns that into points.
+// If the AI sends no weirdness (or MOCK_AI), a scoring guess is worth the flat 100 like before.
+export const TIERS = [
+  {min: 0,  name: 'Plausible Hypothesis',   points: 50,  color: '#8b969d'},
+  {min: 30, name: 'Bold Theory',            points: 75,  color: '#5e9dd5'},
+  {min: 55, name: 'Scholarly Scandal',      points: 100, color: '#a68bd5'},
+  {min: 75, name: 'Peer-Review Nightmare',  points: 150, color: '#db9b42'},
+  {min: 90, name: 'Rewrites the Textbooks', points: 250, color: '#e5b958'},
+];
+const tierFor = w => { const t = [...TIERS].reverse().find(x => w >= x.min); return {name: t.name, color: t.color, points: t.points}; };
+
 // Pure scoring, following the game rules exactly.
 // labels: [{playerId, interesting, duplicate}], weirdestPlayerId from the AI (may be invalid).
 export function score(photo, guesses, labels, aiWeirdestId, placard, title) {
@@ -19,21 +30,25 @@ export function score(photo, guesses, labels, aiWeirdestId, placard, title) {
     const l = labels.find(x => x.playerId === g.playerId) || {};
     // exact (normalized) matches are always duplicates, even if the AI missed them
     const exactDup = guesses.filter(x => norm(x.text) === norm(g.text)).length > 1;
-    return {playerId: g.playerId, text: g.text, interesting: !!l.interesting, duplicate: !!l.duplicate || exactDup, points: 0};
+    const interesting = !!l.interesting;
+    const w = typeof l.weirdness === 'number' && Number.isFinite(l.weirdness) ? Math.max(0, Math.min(100, Math.round(l.weirdness))) : null;
+    return {playerId: g.playerId, text: g.text, interesting, duplicate: !!l.duplicate || exactDup, points: 0,
+      weirdness: w, tier: interesting && w !== null ? tierFor(w) : null};
   });
   const anyInteresting = rows.some(r => r.interesting);
   if (!anyInteresting) {
     return {photoId: photo.id, guesses: rows, weirdestPlayerId: null, ownerPoints: 0,
       title: title || 'Unremarkable Relic', placard: placard || 'Our curators found nothing remarkable to say about this object. Truly, the ancients were boring.'};
   }
-  for (const r of rows) if (r.interesting && !r.duplicate) r.points = 100;
+  const base = r => r.tier ? r.tier.points : 100;
+  for (const r of rows) if (r.interesting && !r.duplicate) r.points = base(r);
   const eligible = rows.filter(r => r.interesting && !r.duplicate);
   let weird = eligible.find(r => r.playerId === aiWeirdestId) || null;
   if (!weird && eligible.length) weird = eligible[Math.floor(Math.random() * eligible.length)];
   if (weird) weird.points += 50;
   const w = weird || rows.find(r => r.interesting);
   return {
-    photoId: photo.id, guesses: rows, weirdestPlayerId: weird?.playerId ?? null, ownerPoints: 100,
+    photoId: photo.id, guesses: rows, weirdestPlayerId: weird?.playerId ?? null, ownerPoints: Math.max(...rows.filter(r => r.interesting).map(base)), // photographer earns as much as the best theory their object inspired (before the weirdest bonus),
     title: title || titleCase(w.text),
     placard: placard || `Scholars of 2126 agree with total confidence: this artifact was a ${w.text.trim().replace(/[.!]+$/, '')}.`,
   };
@@ -47,6 +62,7 @@ function fallback(photo, guesses) {
 const PROMPT = guesses => `You are the judge of a party game. Players are "future historians" in the year 2126 guessing what an everyday object from 2026 (shown in the photo) was used for. Wrong and wacky is the goal.
 
 For each guess decide:
+- weirdness: an integer 0-100 for how unexpected and imaginative the guess is compared with what most people would say. 0-10 = literally correct or obvious, 30-50 = mildly creative, 60-80 = genuinely funny or wacky, 90+ = unforgettable.
 - interesting: true if it is creative, funny or wacky. false if it is generic, boring or literally correct (e.g. "a cup", "for drinking", "headphones").
 - duplicate: true if it is basically the same idea as another guess in this list (all guesses sharing that idea are duplicates).
 Then pick weirdestPlayerId: the playerId of the single weirdest, most creative guess (null if none are interesting).
@@ -55,7 +71,7 @@ Write placard: 1-2 sentences in the voice of a pompous 2126 museum curator, conf
 
 Guesses (JSON): ${JSON.stringify(guesses.map(g => ({playerId: g.playerId, text: g.text})))}
 
-Reply with only JSON: {"guesses":[{"playerId":string,"interesting":boolean,"duplicate":boolean}],"weirdestPlayerId":string|null,"title":string,"placard":string}`;
+Reply with only JSON: {"guesses":[{"playerId":string,"weirdness":number,"interesting":boolean,"duplicate":boolean}],"weirdestPlayerId":string|null,"title":string,"placard":string}`;
 
 async function askAI(photo, guesses) {
   const m = /^data:(image\/[\w+.-]+);base64,(.+)$/.exec(photo.imageDataUrl || '');

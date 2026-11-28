@@ -10,8 +10,8 @@ const photos=[
 const result={photoId:'ph1',weirdestPlayerId:'p3',ownerPoints:100,
  placard:'Exhibit 2026-A: Twin ear-shrines worn by ancient commuters to hear the voices of distant ancestors.',
  guesses:[
-  {playerId:'p1',text:'Ceremonial helmet for tiny kings',interesting:true,duplicate:false,points:100},
-  {playerId:'p3',text:'Ear-shrines for hearing the voices of dead ancestors',interesting:true,duplicate:false,points:150},
+  {playerId:'p1',text:'Ceremonial helmet for tiny kings',interesting:true,duplicate:false,points:100,weirdness:62,tier:{name:'Scholarly Scandal',color:'#a68bd5'}},
+  {playerId:'p3',text:'Ear-shrines for hearing the voices of dead ancestors',interesting:true,duplicate:false,points:200,weirdness:91,tier:{name:'Rewrites the Textbooks',color:'#e5b958'}},
   {playerId:'p4',text:'headphones',interesting:false,duplicate:false,points:0},
  ]};
 const base={code:'ZORP',hostId:'p1',players,photos,currentPhotoIndex:0,results:[],guessedPlayerIds:['p3']};
