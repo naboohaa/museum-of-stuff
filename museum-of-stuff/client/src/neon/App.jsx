@@ -17,26 +17,47 @@ export default function App() {
   const [error, setError] = useState("");
   useEffect(() => {
     if (fake) return;
+
+    let errorTimer;
+
     const onConnect = () => {
       setMyId(socket.id);
       resumeSession();
-    }; // (re)connected: take our old seat back if we had one
-    const onRoom = (r) => {
-      setRoom(r);
+    };
+
+    const onRoom = (room) => {
+      clearTimeout(errorTimer);
+      setRoom(room);
       setError("");
     };
-    const onError = (e) => {
-      setError(e.message);
-      setTimeout(() => setError(""), 3000);
+
+    const onError = ({ message }) => {
+      clearTimeout(errorTimer);
+      setError(message);
+      errorTimer = setTimeout(() => setError(""), 3000);
     };
+
+    const onRejoinFailed = () => {
+      clearTimeout(errorTimer);
+      setRoom(null);
+      setError(
+        "Your previous game session ended. Create or join a room to play again."
+      );
+    };
+
     socket.on("connect", onConnect);
     socket.on("roomState", onRoom);
     socket.on("error", onError);
-    if (socket.connected) resumeSession(); // connected before this effect ran
+    socket.on("rejoinFailed", onRejoinFailed);
+
+    if (socket.connected) onConnect();
+
     return () => {
+      clearTimeout(errorTimer);
       socket.off("connect", onConnect);
       socket.off("roomState", onRoom);
       socket.off("error", onError);
+      socket.off("rejoinFailed", onRejoinFailed);
     };
   }, []);
 
