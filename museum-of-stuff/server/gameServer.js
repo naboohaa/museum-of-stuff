@@ -1,6 +1,8 @@
 import {CONFIG as BASE} from '../shared/constants.js';
-// Contract overrides: min 2 players, 6 s results (shared/constants.js left untouched)
-const CONFIG={...BASE,MIN_PLAYERS:2,RESULTS_TIME:6};
+// Contract overrides: 6 s results (shared/constants.js left untouched).
+// MIN_PLAYERS defaults to 3; for solo testing run: MIN_PLAYERS=2 npm run server
+const CONFIG={...BASE,MIN_PLAYERS:Number(process.env.MIN_PLAYERS)||BASE.MIN_PLAYERS,RESULTS_TIME:6};
+const GRACE_MS=Number(process.env.RECONNECT_GRACE_MS)||20000; // phones leave the page to open the camera
 import {judge} from './judge.js';
 import {randomUUID} from 'node:crypto';
 
@@ -11,6 +13,8 @@ export function registerGame(io){
 
  const broadcast=r=>io.to(r.code).emit('roomState',r);
  const online=r=>r.players.filter(p=>p.connected!==false);
+ // online OR recently dropped (still inside the reconnect grace window): used for "everyone is done" checks
+ const present=r=>r.players.filter(p=>p.connected!==false||Date.now()-(p.disconnectedAt||0)<GRACE_MS);
  const clear=r=>{const s=secret.get(r.code);if(s){clearTimeout(s.timer);s.timer=null;}};
  const schedule=(r,ms,fn)=>{clear(r);const s=secret.get(r.code);s.timer=setTimeout(fn,ms);};
  const setPhase=(r,phase,seconds)=>{r.phase=phase;r.phaseEndsAt=seconds?Date.now()+seconds*1000:null;};
@@ -65,27 +69,55 @@ export function registerGame(io){
  // early-finish checks (also re-run when someone disconnects)
  function checkPhotosDone(r){
   if(r.phase!=='photos')return;
-  const on=online(r);
+  const on=present(r);
   if(on.length&&on.every(p=>r.photos.filter(x=>x.ownerId===p.id).length>=CONFIG.PHOTOS_PER_PLAYER))endPhotos(r);
  }
  function checkGuessesDone(r){
   if(r.phase!=='guessing')return;
   const s=secret.get(r.code);
-  if(guessersFor(r,r.photos[r.currentPhotoIndex]).every(p=>s.guesses.has(p.id)))endGuessing(r);
+  const photo=r.photos[r.currentPhotoIndex];
+  if(present(r).filter(p=>p.id!==photo.ownerId).every(p=>s.guesses.has(p.id)))endGuessing(r);
  }
 
  io.on('connection',socket=>{
   const error=message=>socket.emit('error',{message});
   const room=()=>rooms.get(socket.data.code);
-  const enter=(r,name)=>{socket.data.code=r.code;socket.join(r.code);r.players.push({id:socket.id,name,score:0,historianPoints:0,curatorPoints:0,connected:true});broadcast(r);};
+  const enter=(r,name)=>{
+   socket.data.code=r.code;socket.join(r.code);
+   r.players.push({id:socket.id,name,score:0,historianPoints:0,curatorPoints:0,connected:true});
+   const token=randomUUID();secret.get(r.code).tokens.set(token,socket.id);
+   socket.emit('session',{code:r.code,token}); // client keeps this to rejoin after a dropped connection
+   broadcast(r);
+  };
+  // swap a player's old socket id for the new one everywhere it appears
+  const remap=(r,oldId,newId)=>{
+   const s=secret.get(r.code),sw=id=>id===oldId?newId:id;
+   r.players.forEach(p=>{if(p.id===oldId){p.id=newId;p.connected=true;delete p.disconnectedAt;}});
+   r.photos.forEach(p=>{p.ownerId=sw(p.ownerId);});
+   r.hostId=sw(r.hostId);
+   r.guessedPlayerIds=(r.guessedPlayerIds||[]).map(sw);
+   r.results.forEach(res=>{res.weirdestPlayerId=sw(res.weirdestPlayerId);(res.guesses||[]).forEach(g=>{g.playerId=sw(g.playerId);});});
+   if(s.guesses.has(oldId)){const g=s.guesses.get(oldId);s.guesses.delete(oldId);g.playerId=newId;s.guesses.set(newId,g);}
+   for(const [t,id] of s.tokens)if(id===oldId)s.tokens.set(t,newId);
+  };
 
   socket.on('createRoom',({name}={})=>{
    if(room())return error('You are already in a room');
    if(typeof name!=='string'||!name.trim())return error('Enter a name');
    let code;do{code=Array.from({length:4},()=>String.fromCharCode(65+Math.floor(Math.random()*26))).join('');}while(rooms.has(code));
-   const r={code,hostId:socket.id,phase:'lobby',players:[],photos:[],currentPhotoIndex:0,phaseEndsAt:null,results:[],guessedPlayerIds:[]};
-   rooms.set(code,r);secret.set(code,{timer:null,guesses:new Map(),step:0});
+   const r={code,minPlayers:CONFIG.MIN_PLAYERS,hostId:socket.id,phase:'lobby',players:[],photos:[],currentPhotoIndex:0,phaseEndsAt:null,results:[],guessedPlayerIds:[]};
+   rooms.set(code,r);secret.set(code,{timer:null,guesses:new Map(),step:0,tokens:new Map()});
    enter(r,name.trim().slice(0,30));
+  });
+
+  socket.on('rejoinRoom',({code,token}={})=>{
+   const r=rooms.get(String(code||'').trim().toUpperCase());
+   const oldId=r&&secret.get(r.code).tokens.get(token);
+   if(!oldId||!r.players.some(p=>p.id===oldId))return socket.emit('rejoinFailed'); // room gone or player was removed
+   if(oldId!==socket.id)remap(r,oldId,socket.id);
+   socket.data.code=r.code;socket.join(r.code);
+   socket.emit('session',{code:r.code,token});
+   broadcast(r);
   });
 
   socket.on('joinRoom',({code,name}={})=>{
@@ -138,7 +170,8 @@ export function registerGame(io){
    if(r.phase==='lobby'){
     r.players=r.players.filter(p=>p.id!==socket.id);
    }else{
-    const p=r.players.find(x=>x.id===socket.id);if(p)p.connected=false; // keep them (score, photos), just skip them
+    const p=r.players.find(x=>x.id===socket.id);if(p){p.connected=false;p.disconnectedAt=Date.now();} // keep them (score, photos), just skip them
+    setTimeout(()=>{if(rooms.has(r.code)){checkPhotosDone(r);checkGuessesDone(r);}},GRACE_MS+100);
    }
    if(!online(r).length){clear(r);rooms.delete(r.code);secret.delete(r.code);return;}
    if(r.hostId===socket.id)r.hostId=online(r)[0].id;

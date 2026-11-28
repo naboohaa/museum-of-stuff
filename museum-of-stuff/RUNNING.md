@@ -39,7 +39,10 @@ node server/serverMain.js
 3. Open http://localhost:3001 (phones: `http://<your-laptop-ip>:3001`).
 
 ## Quick server-only test (no browser)
-With the server running: `node server/testGame.js`. It plays a full 2-player game and prints every phase and score.
+Start the server with `MIN_PLAYERS=2 node server/serverMain.js` (the default minimum is 3), then run `node server/testGame.js`. It plays a full 2-player game and prints every phase and score.
+
+## Reconnecting
+If a phone drops its connection (for example while the camera app is open), it rejoins its old seat automatically using a session token kept in localStorage. The game waits `RECONNECT_GRACE_MS` (default 20000) for dropped players before ending a phase early.
 
 ## Files
 | File | What it is |

@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {socket} from '../socket.js';
+import {socket,resumeSession} from '../socket.js';
 import {fakeRooms} from './fakeRooms.js';
 import Home from './screens/Home.jsx';
 import Lobby from './screens/Lobby.jsx';
@@ -17,10 +17,11 @@ export default function App(){
  const [error,setError]=useState('');
  useEffect(()=>{
   if(fake)return;
-  const onConnect=()=>setMyId(socket.id);
+  const onConnect=()=>{setMyId(socket.id);resumeSession();}; // (re)connected: take our old seat back if we had one
   const onRoom=r=>{setRoom(r);setError('');};
   const onError=e=>{setError(e.message);setTimeout(()=>setError(''),3000);};
   socket.on('connect',onConnect);socket.on('roomState',onRoom);socket.on('error',onError);
+  if(socket.connected)resumeSession(); // connected before this effect ran
   return()=>{socket.off('connect',onConnect);socket.off('roomState',onRoom);socket.off('error',onError);};
  },[]);
 
