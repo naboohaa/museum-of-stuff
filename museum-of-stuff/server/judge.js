@@ -1,11 +1,94 @@
+// AI judge: asks a vision LLM (Gemini) to label guesses, then scores IN CODE.
+// judge(photo, guesses) -> JudgeResult. Never throws: falls back to a simple heuristic.
 import 'dotenv/config';
-import {calculateResult} from './scoring.js';
-// Person 3: replace mock evaluation with Gemini, validate JSON and enforce 8s timeout.
-export async function judge(photo,guesses){
- const valid=guesses.filter(g=>g.text.trim());
- const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').trim().replace(/\s+/g,' ');
- const rows=valid.map(g=>({playerId:g.playerId,score:Math.min(75,10+g.text.trim().split(/\s+/).length*7),duplicate:valid.filter(x=>norm(x.text)===norm(g.text)).length>1}));
- const winner=[...rows].sort((a,b)=>b.score-a.score)[0];
- const text=valid.find(g=>g.playerId===winner?.playerId)?.text;
- return {...calculateResult(photo,valid,{guesses:rows,title:text||'Unidentified relic',placard:text?`Our historians believe this was used as: ${text}.`:'Its purpose remains a mystery.'}),mock:true};
+import {GoogleGenAI} from '@google/genai';
+
+const TIMEOUT_MS = 8000;
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const KEY = process.env.GEMINI_API_KEY;
+const MOCK = process.env.MOCK_AI === 'true' || !KEY;
+const ai = MOCK ? null : new GoogleGenAI({apiKey: KEY});
+
+const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+const titleCase = t => t.trim().replace(/\s+/g, ' ').slice(0, 60).replace(/\b\w/g, c => c.toUpperCase());
+
+// Pure scoring, following the game rules exactly.
+// labels: [{playerId, interesting, duplicate}], weirdestPlayerId from the AI (may be invalid).
+export function score(photo, guesses, labels, aiWeirdestId, placard, title) {
+  const rows = guesses.map(g => {
+    const l = labels.find(x => x.playerId === g.playerId) || {};
+    // exact (normalized) matches are always duplicates, even if the AI missed them
+    const exactDup = guesses.filter(x => norm(x.text) === norm(g.text)).length > 1;
+    return {playerId: g.playerId, text: g.text, interesting: !!l.interesting, duplicate: !!l.duplicate || exactDup, points: 0};
+  });
+  const anyInteresting = rows.some(r => r.interesting);
+  if (!anyInteresting) {
+    return {photoId: photo.id, guesses: rows, weirdestPlayerId: null, ownerPoints: 0,
+      title: title || 'Unremarkable Relic', placard: placard || 'Our curators found nothing remarkable to say about this object. Truly, the ancients were boring.'};
+  }
+  for (const r of rows) if (r.interesting && !r.duplicate) r.points = 100;
+  const eligible = rows.filter(r => r.interesting && !r.duplicate);
+  let weird = eligible.find(r => r.playerId === aiWeirdestId) || null;
+  if (!weird && eligible.length) weird = eligible[Math.floor(Math.random() * eligible.length)];
+  if (weird) weird.points += 50;
+  const w = weird || rows.find(r => r.interesting);
+  return {
+    photoId: photo.id, guesses: rows, weirdestPlayerId: weird?.playerId ?? null, ownerPoints: 100,
+    title: title || titleCase(w.text),
+    placard: placard || `Scholars of 2126 agree with total confidence: this artifact was a ${w.text.trim().replace(/[.!]+$/, '')}.`,
+  };
+}
+
+function fallback(photo, guesses) {
+  const labels = guesses.map(g => ({playerId: g.playerId, interesting: g.text.trim().split(/\s+/).length > 3, duplicate: false}));
+  return {...score(photo, guesses, labels, null), mock: true};
+}
+
+const PROMPT = guesses => `You are the judge of a party game. Players are "future historians" in the year 2126 guessing what an everyday object from 2026 (shown in the photo) was used for. Wrong and wacky is the goal.
+
+For each guess decide:
+- interesting: true if it is creative, funny or wacky. false if it is generic, boring or literally correct (e.g. "a cup", "for drinking", "headphones").
+- duplicate: true if it is basically the same idea as another guess in this list (all guesses sharing that idea are duplicates).
+Then pick weirdestPlayerId: the playerId of the single weirdest, most creative guess (null if none are interesting).
+Write title: a 2-6 word museum exhibit name based on the weirdest guess.
+Write placard: 1-2 sentences in the voice of a pompous 2126 museum curator, confidently explaining the object based on the weirdest guess. Do not mention the game or players.
+
+Guesses (JSON): ${JSON.stringify(guesses.map(g => ({playerId: g.playerId, text: g.text})))}
+
+Reply with only JSON: {"guesses":[{"playerId":string,"interesting":boolean,"duplicate":boolean}],"weirdestPlayerId":string|null,"title":string,"placard":string}`;
+
+async function askAI(photo, guesses) {
+  const m = /^data:(image\/[\w+.-]+);base64,(.+)$/.exec(photo.imageDataUrl || '');
+  const parts = [];
+  if (m) parts.push({inlineData: {mimeType: m[1], data: m[2]}});
+  parts.push({text: PROMPT(guesses)});
+  const res = await ai.models.generateContent({
+    model: MODEL,
+    contents: [{role: 'user', parts}],
+    config: {responseMimeType: 'application/json', temperature: 0.7},
+  });
+  const data = JSON.parse(res.text);
+  if (!Array.isArray(data.guesses)) throw new Error('bad AI JSON: no guesses array');
+  return data;
+}
+
+export async function judge(photo, guesses) {
+  const valid = (guesses || []).filter(g => g?.text?.trim());
+  if (!valid.length) return score(photo, [], [], null, 'No historian dared to interpret this artifact. It remains a mystery.', 'Unclaimed Mystery');
+  if (MOCK) return fallback(photo, valid);
+  let timer;
+  try {
+    const data = await Promise.race([
+      askAI(photo, valid),
+      new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('AI timeout (8s)')), TIMEOUT_MS); }),
+    ]);
+    const placard = typeof data.placard === 'string' ? data.placard.slice(0, 300) : undefined;
+    const title = typeof data.title === 'string' ? data.title.slice(0, 60) : undefined;
+    return score(photo, valid, data.guesses, data.weirdestPlayerId, placard, title);
+  } catch (e) {
+    console.error('judge fell back:', e.message);
+    return fallback(photo, valid);
+  } finally {
+    clearTimeout(timer);
+  }
 }
