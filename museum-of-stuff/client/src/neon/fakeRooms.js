@@ -6,6 +6,8 @@ const photos=[
  {id:'ph1',ownerId:'p2',imageDataUrl:svg('🎧','#2a1257')},
  {id:'ph2',ownerId:'p1',imageDataUrl:svg('🧦','#123a57')},
  {id:'ph3',ownerId:'p3',imageDataUrl:svg('🔌','#3f1240')},
+ {id:'ph4',ownerId:'p1',imageDataUrl:svg('🥫','#3a4a12')},
+ {id:'ph5',ownerId:'p1',imageDataUrl:svg('🦆','#57401a')},
 ];
 const result={photoId:'ph1',weirdestPlayerId:'p3',ownerPoints:100,
  placard:'Exhibit 2026-A: Twin ear-shrines worn by ancient commuters to hear the voices of distant ancestors.',
@@ -24,5 +26,5 @@ export const fakeRooms={
  owner:{...base,phase:'guessing',currentPhotoIndex:1,phaseEndsAt:soon(14)},
  judging:{...base,phase:'judging',phaseEndsAt:null},
  results:{...base,phase:'results',results:[result],phaseEndsAt:soon(6)},
- museum:{...base,phase:'museum',results:[result,{...result,photoId:'ph2',weirdestPlayerId:'p2',title:'Foot sleeping bag',placard:'A sleeping bag for a single foot. Only one was ever found; the other escaped.'},{...result,photoId:'ph3',weirdestPlayerId:'p1',title:'Wall fang',placard:'A fang that bit the wall to drink its lightning.'}].map(r=>({title:r.title||'Ear-shrines',...r})),phaseEndsAt:null},
+ museum:{...base,phase:'museum',photos,results:[result,{...result,photoId:'ph2',weirdestPlayerId:'p2',title:'Foot sleeping bag',placard:'A sleeping bag for a single foot. Only one was ever found; the other escaped.'},{...result,photoId:'ph3',weirdestPlayerId:'p1',title:'Wall fang',placard:'A fang that bit the wall to drink its lightning.'},{...result,photoId:'ph4',weirdestPlayerId:'p2',title:'Telephone of the Tin Priests',placard:'A sacred can, used to whisper prayers to the deity in the next room.'},{...result,photoId:'ph5',weirdestPlayerId:'p3',title:'Duck Deity',placard:'Worshipped at dawn. Squeezed only by the chosen.'}].map(r=>({title:r.title||'Ear-shrines',...r})),phaseEndsAt:null},
 };

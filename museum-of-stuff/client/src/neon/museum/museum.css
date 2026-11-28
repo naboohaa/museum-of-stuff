@@ -1,0 +1,16 @@
+/* Museum look: tokens + exhibit highlight. The finale screen and (later) the rest of the app share these. */
+:root{--mz-plum:#3a2a47;--mz-plum-deep:#2a1d33;--mz-teal:#2f6f6a;--mz-teal-lt:#3a8680;--mz-gold:#caa044;--mz-gold-lt:#e8c867;--mz-cream:#f1e8d3;--mz-ink:#2a2118}
+.mz-svg{display:block;width:100%;height:auto}
+.exh{cursor:pointer;outline:none}
+.exh .hl{stroke:#ffe27a;stroke-width:3px;stroke-opacity:0;vector-effect:non-scaling-stroke;pointer-events:all}
+.exh:hover .hl{stroke-opacity:.55}
+.exh.sel .hl,.exh:focus-visible .hl{stroke-opacity:1;stroke-width:4px}
+.mz-wrap{background:radial-gradient(ellipse at 50% 0%,#4b3659 0%,var(--mz-plum) 55%,var(--mz-plum-deep) 100%);border:2px solid var(--mz-gold);border-radius:20px;padding:20px 14px;color:var(--mz-cream);font-family:Georgia,'Times New Roman',serif;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.mz-kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--mz-gold-lt)}
+.mz-tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 4px}
+.mz-tab{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--mz-gold);background:transparent;color:var(--mz-cream);cursor:pointer}
+.mz-tab[aria-current=true]{background:var(--mz-gold);color:var(--mz-ink);font-weight:700}
+.mz-plaque{background:var(--mz-cream);color:var(--mz-ink);border:1px solid #c9b892;border-radius:4px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.mz-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mz-arrow{font:inherit;font-size:20px;line-height:1;width:44px;height:44px;border-radius:50%;border:1px solid var(--mz-gold);background:transparent;color:var(--mz-gold-lt);cursor:pointer}
+.mz-arrow:disabled{opacity:.3;cursor:default}

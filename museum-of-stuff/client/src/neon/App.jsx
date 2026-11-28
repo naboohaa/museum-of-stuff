@@ -6,7 +6,7 @@ import Lobby from './screens/Lobby.jsx';
 import Photos from './screens/Photos.jsx';
 import Guessing from './screens/Guessing.jsx';
 import Results from './screens/Results.jsx';
-import Museum from '../screens/Museum.jsx'; // built by a teammate
+import Museum from './screens/Museum.jsx';
 
 // ?fake=lobby (etc.) renders fake data and ignores the server.
 const fake=new URLSearchParams(location.search).get('fake');
