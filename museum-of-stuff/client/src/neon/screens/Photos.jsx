@@ -19,16 +19,16 @@ export default function Photos({room,myId}){
  const onFile=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;setBusy(true);try{socket.emit('submitPhoto',{imageDataUrl:await compress(f)});}finally{setBusy(false);}};
  return <section className="space-y-4">
   <h1 className="title text-3xl text-center">COLLECT 3 RELICS</h1>
-  <p className="text-center glow-cyan">Snap weird everyday objects. The harder to guess, the better.</p>
+  <p className="text-center accent">Snap weird everyday objects. The harder to guess, the better.</p>
   <Countdown phaseEndsAt={room.phaseEndsAt} total={120}/>
   <div className="grid grid-cols-3 gap-3">
-   {[0,1,2].map(i=><div key={i} className={`aspect-square rounded-xl border-2 overflow-hidden grid place-items-center ${mine[i]?'border-[#2ef2ff] pop':'border-dashed border-[#7c5cff]'}`}>
+   {[0,1,2].map(i=><div key={i} className={`aspect-square rounded-xl border-2 overflow-hidden grid place-items-center ${mine[i]?'border-[#caa044] bg-[#2a1d33] pop':'border-dashed border-[#6b5326]'}`}>
     {mine[i]?<img src={mine[i].imageDataUrl} className="w-full h-full object-cover"/>:<span className="text-3xl opacity-40">?</span>}
    </div>)}
   </div>
   <p className="title text-center text-2xl">{mine.length}/3</p>
   {done
-   ?<p className="panel text-center glow-cyan">All relics logged! Waiting for the other historians…</p>
+   ?<p className="panel text-center accent">All relics logged! Waiting for the other historians…</p>
    :<label className={`btn text-center ${busy?'opacity-50':''}`}>{busy?'COMPRESSING…':'📸 TAKE / UPLOAD PHOTO'}
      <input type="file" accept="image/*" capture="environment" className="hidden" disabled={busy} onChange={onFile}/>
     </label>}

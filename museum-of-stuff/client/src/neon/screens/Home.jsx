@@ -5,9 +5,9 @@ export default function Home(){
  const ok=name.trim().length>0;
  return <section className="space-y-6 mt-6">
   <div className="text-center">
-   <div className="text-6xl mb-2">⏳</div>
+   <div className="text-6xl mb-2">🏛️</div>
    <h1 className="title text-4xl leading-tight">FUTURE HISTORIANS<br/>ARE COOKED</h1>
-   <p className="glow-cyan mt-3">Year 2126. Explain the ancient relics of 2026. Confidently. Wrongly.</p>
+   <p className="accent mt-3">Year 2126. Explain the ancient relics of 2026. Confidently. Wrongly.</p>
   </div>
   <div className="panel space-y-4">
    <input className="field" placeholder="Your historian name" maxLength={30} value={name} onChange={e=>setName(e.target.value)}/>

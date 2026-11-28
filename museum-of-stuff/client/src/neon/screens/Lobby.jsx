@@ -7,7 +7,7 @@ export default function Lobby({room,myId}){
   <div className="panel">
    <p className="opacity-70 text-sm">ROOM CODE</p>
    <div className="title text-7xl tracking-[.2em] my-2">{room.code}</div>
-   <p className="glow-cyan text-sm">Join on your phone with this code</p>
+   <p className="accent text-sm">Join on your phone with this code</p>
   </div>
   <div className="panel text-left">
    <h2 className="title text-xl mb-3">HISTORIANS ({room.players.length})</h2>
@@ -15,6 +15,6 @@ export default function Lobby({room,myId}){
   </div>
   {isHost
    ?<button className="btn" disabled={room.players.length<MIN_PLAYERS} onClick={()=>socket.emit('startGame',{})}>{room.players.length<MIN_PLAYERS?`NEED ${MIN_PLAYERS} PLAYERS`:'START EXPEDITION 🚀'}</button>
-   :<p className="glow-cyan flicker text-lg">Waiting for the host to start…</p>}
+   :<p className="accent flicker text-lg">Waiting for the host to start…</p>}
  </section>;
 }

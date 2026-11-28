@@ -27,16 +27,16 @@ export default function Results({room,myId}){
   <ul className="space-y-3">
    {r.guesses.map((g,i)=>{const w=g.playerId===r.weirdestPlayerId;return <li key={g.playerId} className={`panel p-4 pop ${w?'weirdest':''}`} style={{animationDelay:`${i*0.25}s`}}>
     <div className="flex justify-between items-start gap-2">
-     <div><p className="text-lg font-semibold">{w&&'👑 '}“{g.text}”</p><p className="text-sm opacity-70">— {name(g.playerId)}{w&&<b className="text-[#ffe14d]"> · WEIRDEST</b>}</p></div>
-     <div className="text-right shrink-0"><div className="title text-2xl text-[#ffe14d]" style={{textShadow:'none'}}>+<CountUp to={g.points} delay={i*250+300}/></div><Badge g={g}/>{g.tier&&!g.duplicate&&g.points>0&&<div className="text-xs mt-1 font-semibold uppercase tracking-wide" style={{color:g.tier.color}}>{g.tier.name}</div>}</div>
+     <div><p className="text-lg font-semibold">{w&&'👑 '}“{g.text}”</p><p className="text-sm opacity-70">— {name(g.playerId)}{w&&<b className="text-[#e8c867]"> · WEIRDEST</b>}</p></div>
+     <div className="text-right shrink-0"><div className="title text-2xl text-[#e8c867]" style={{textShadow:'none'}}>+<CountUp to={g.points} delay={i*250+300}/></div><Badge g={g}/>{g.tier&&!g.duplicate&&g.points>0&&<div className="text-xs mt-1 font-semibold uppercase tracking-wide" style={{color:g.tier.color}}>{g.tier.name}</div>}</div>
     </div>
    </li>;})}
    {!r.guesses.length&&<li className="panel text-center opacity-70">No theories were submitted. The artifact remains a mystery.</li>}
   </ul>
-  <p className="text-center">📷 {owner?.name} (photographer): <b className="text-[#ffe14d]">+<CountUp to={r.ownerPoints} delay={r.guesses.length*250+300}/></b></p>
+  <p className="text-center">📷 {owner?.name} (photographer): <b className="text-[#e8c867]">+<CountUp to={r.ownerPoints} delay={r.guesses.length*250+300}/></b></p>
   <div className="panel">
    <h2 className="title text-lg mb-2">LEADERBOARD</h2>
-   {ranked.map((p,i)=><div key={p.id} className={`flex justify-between py-1 ${p.id===myId?'glow-cyan font-semibold':''}`}><span>{i+1}. {p.name}</span><span>{p.score}</span></div>)}
+   {ranked.map((p,i)=><div key={p.id} className={`flex justify-between py-1 ${p.id===myId?'accent font-semibold':''}`}><span>{i+1}. {p.name}</span><span>{p.score}</span></div>)}
   </div>
  </section>;
 }

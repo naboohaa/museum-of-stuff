@@ -36,8 +36,8 @@ export default function App(){
   default:screen=<Home/>;
  }
  return <main className="max-w-xl mx-auto px-4 py-6 pb-24">
-  {room&&<div className="flex justify-between text-xs opacity-70 mb-3"><span>ROOM <b className="glow-cyan">{room.code}</b></span><span>YEAR 2126</span></div>}
-  {error&&<div role="alert" className="fixed top-3 left-3 right-3 z-50 bg-[#ff5252] text-white font-semibold rounded-xl p-3 text-center pop">{error}</div>}
+  {room&&<div className="flex justify-between text-xs opacity-70 mb-3"><span>ROOM <b className="accent">{room.code}</b></span><span>YEAR 2126</span></div>}
+  {error&&<div role="alert" className="fixed top-3 left-3 right-3 z-50 bg-[#7a2e3a] border border-[#caa044] text-[#f1e8d3] font-semibold rounded-xl p-3 text-center pop">{error}</div>}
   {screen}
  </main>;
 }

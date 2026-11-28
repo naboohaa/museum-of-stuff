@@ -16,10 +16,10 @@ export default function Guessing({room,myId}){
   {isOwner
    ?<div className="panel text-center"><div className="text-5xl mb-2 flicker">🔬</div><p className="title text-xl">Your artifact is being studied…</p></div>
    :sent
-    ?<div className="panel text-center pop"><p className="title text-xl glow-cyan">THEORY SUBMITTED</p><p className="mt-2 italic">“{text}”</p></div>
+    ?<div className="panel text-center pop"><p className="title text-xl accent">THEORY SUBMITTED</p><p className="mt-2 italic">“{text}”</p></div>
     :<form onSubmit={submit} className="space-y-3">
       <h2 className="title text-xl text-center">Year 2126. What was this ancient artifact used for?</h2>
-      <input className="field" autoFocus maxLength={140} placeholder="e.g. ceremonial helmet for tiny kings" value={text} onChange={e=>setText(e.target.value)}/>
+      <input className="field" autoFocus maxLength={140} placeholder="e.g. a helmet for tiny kings" value={text} onChange={e=>setText(e.target.value)}/>
       <button className="btn" disabled={!text.trim()}>SUBMIT THEORY</button>
      </form>}
   <p className="text-center text-sm opacity-60">{(room.guessedPlayerIds||[]).length} theories submitted</p>

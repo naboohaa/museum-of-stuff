@@ -1,5 +1,4 @@
-/* Museum look: tokens + exhibit highlight. The finale screen and (later) the rest of the app share these. */
-:root{--mz-plum:#3a2a47;--mz-plum-deep:#2a1d33;--mz-teal:#2f6f6a;--mz-teal-lt:#3a8680;--mz-gold:#caa044;--mz-gold-lt:#e8c867;--mz-cream:#f1e8d3;--mz-ink:#2a2118}
+/* Exhibit highlight + finale screen styles. Colour tokens (--mz-*) are defined in ../neon.css. */
 .mz-svg{display:block;width:100%;height:auto}
 .exh{cursor:pointer;outline:none}
 .exh .hl{stroke:#ffe27a;stroke-width:3px;stroke-opacity:0;vector-effect:non-scaling-stroke;pointer-events:all}
