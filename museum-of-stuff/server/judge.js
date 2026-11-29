@@ -2,8 +2,9 @@
 // judge(photo, guesses) -> JudgeResult. Never throws: falls back to a simple heuristic.
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
+import { CONFIG } from "../shared/constants.js";
 
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = CONFIG.AI_TIMEOUT;
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const KEY = process.env.GEMINI_API_KEY;
 const MOCK = process.env.MOCK_AI === "true" || !KEY;
@@ -15,12 +16,14 @@ const norm = (t) =>
     .replace(/[^\p{L}\p{N}\s]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
+// emoji-only or symbol-only answers normalise to "", so compare their raw text instead
+const key = (t) => norm(t) || t.trim().toLowerCase();
 const titleCase = (t) =>
   t
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, 60)
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/(^|[\s-])(\p{L})/gu, (_, sep, c) => sep + c.toUpperCase()); // not after apostrophes
 
 // Rarity tiers: the AI rates how unexpected each guess is (weirdness 0-100); CODE turns that into points.
 // If the AI sends no weirdness (or MOCK_AI), a scoring guess is worth the flat 100 like before.
@@ -43,7 +46,7 @@ export function score(photo, guesses, labels, aiWeirdestId, placard, title) {
     const l = labels.find((x) => x.playerId === g.playerId) || {};
     // exact (normalized) matches are always duplicates, even if the AI missed them
     const exactDup =
-      guesses.filter((x) => norm(x.text) === norm(g.text)).length > 1;
+      guesses.filter((x) => key(x.text) === key(g.text)).length > 1;
     const interesting = !!l.interesting;
     const w =
       typeof l.weirdness === "number" && Number.isFinite(l.weirdness)
@@ -162,7 +165,7 @@ export async function judge(photo, guesses) {
     const data = await Promise.race([
       askAI(photo, valid),
       new Promise((_, rej) => {
-        timer = setTimeout(() => rej(new Error("AI timeout (8s)")), TIMEOUT_MS);
+        timer = setTimeout(() => rej(new Error(`AI timeout (${TIMEOUT_MS / 1000}s)`)), TIMEOUT_MS);
       }),
     ]);
     const placard =

@@ -129,22 +129,6 @@ function Plate({ u, v, n }) {
 }
 
 // Decorative (non-exhibit) paintings
-const land = (w, h) => (
-  <g>
-    <rect width={w} height={h} fill="#f2b880" />
-    <circle cx={w * 0.7} cy={h * 0.62} r={h * 0.2} fill="#fff1c9" />
-    <path
-      d={`M0 0V${h * 0.4}Q${w * 0.3} ${h * 0.7} ${w * 0.55} ${h * 0.35}T${w} ${
-        h * 0.45
-      }V0Z`}
-      fill="#4c7a5a"
-    />
-    <path
-      d={`M0 0V${h * 0.2}Q${w * 0.5} ${h * 0.45} ${w} ${h * 0.15}V0Z`}
-      fill="#2f5d4a"
-    />
-  </g>
-);
 const duckArt = (w, h) => (
   <g>
     <rect width={w} height={h} fill="#6f5a8c" />

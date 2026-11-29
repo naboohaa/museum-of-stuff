@@ -61,7 +61,7 @@ export default function Photos({ room, myId }) {
       <p className="text-center accent">
         Snap weird everyday objects. The harder to guess, the better.
       </p>
-      <Countdown phaseEndsAt={room.phaseEndsAt} total={120} />
+      <Countdown phaseEndsAt={room.phaseEndsAt} total={room.phaseSeconds || 120} />
       <div className="grid grid-cols-3 gap-3">
         {[0, 1, 2].map((i) => (
           <div
@@ -74,6 +74,7 @@ export default function Photos({ room, myId }) {
           >
             {mine[i] ? (
               <img
+                alt={`Relic ${i + 1}`}
                 src={mine[i].imageDataUrl}
                 className="w-full h-full object-cover"
               />

@@ -43,6 +43,7 @@ export default function Results({ room }) {
       <div className="flex gap-3 items-center panel p-3">
         {photo && (
           <img
+            alt="The artifact being judged"
             src={photo.imageDataUrl}
             className="w-24 h-24 object-cover rounded-lg"
           />

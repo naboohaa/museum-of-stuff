@@ -29,11 +29,12 @@ export default function Guessing({ room, myId }) {
       </p>
       <div className="panel p-2">
         <img
+          alt="The artifact to interpret"
           src={photo.imageDataUrl}
           className="w-full max-h-[50vh] object-contain rounded-lg"
         />
       </div>
-      <Countdown phaseEndsAt={room.phaseEndsAt} total={20} />
+      <Countdown phaseEndsAt={room.phaseEndsAt} total={room.phaseSeconds || 20} />
       {isOwner ? (
         <div className="panel text-center">
           <div className="text-5xl mb-2 flicker">🔬</div>
@@ -42,7 +43,7 @@ export default function Guessing({ room, myId }) {
       ) : sent ? (
         <div className="panel text-center pop">
           <p className="title text-xl accent">THEORY SUBMITTED</p>
-          <p className="mt-2 italic">“{text}”</p>
+          {text && <p className="mt-2 italic">“{text}”</p>}
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-3">

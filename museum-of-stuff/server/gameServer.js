@@ -1,10 +1,9 @@
 import { CONFIG as BASE } from "../shared/constants.js";
-// Contract overrides: 6 s results (shared/constants.js left untouched).
-// MIN_PLAYERS defaults to 3; for solo testing run: MIN_PLAYERS=2 npm run server
+// Timings and limits come from shared/constants.js.
+// MIN_PLAYERS can be overridden for solo testing: MIN_PLAYERS=2 npm run server
 const CONFIG = {
   ...BASE,
   MIN_PLAYERS: Number(process.env.MIN_PLAYERS) || BASE.MIN_PLAYERS,
-  RESULTS_TIME: 6,
 };
 const GRACE_MS = Number(process.env.RECONNECT_GRACE_MS) || 20000; // phones leave the page to open the camera
 import { judge } from "./judge.js";
@@ -38,6 +37,7 @@ export function registerGame(io) {
   const setPhase = (r, phase, seconds) => {
     r.phase = phase;
     r.phaseEndsAt = seconds ? Date.now() + seconds * 1000 : null;
+    r.phaseSeconds = seconds || null; // lets the countdown bar know its full length
   };
 
   // ---- phase transitions ----
