@@ -26,15 +26,13 @@ export default function App() {
     };
 
     const onRoom = (room) => {
-      clearTimeout(errorTimer);
       setRoom(room);
-      setError("");
     };
 
     const onError = ({ message }) => {
       clearTimeout(errorTimer);
       setError(message);
-      errorTimer = setTimeout(() => setError(""), 3000);
+      errorTimer = setTimeout(() => setError(""), 10000);
     };
 
     const onRejoinFailed = () => {
