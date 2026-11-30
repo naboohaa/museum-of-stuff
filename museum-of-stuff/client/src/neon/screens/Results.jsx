@@ -66,12 +66,12 @@ export default function Results({ room }) {
                   </p>
                   <p className="text-sm opacity-70">
                     — {name(g.playerId)}
-                    {w && <b className="text-[#e8c867]"> · WEIRDEST</b>}
+                    {w && <b className="text-[#694083]"> · WEIRDEST</b>}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
                   <div
-                    className="title text-2xl text-[#e8c867]"
+                    className="title text-2xl text-[#694083]"
                     style={{ textShadow: "none" }}
                   >
                     +<CountUp to={g.points} delay={i * 250 + 300} />
@@ -98,7 +98,7 @@ export default function Results({ room }) {
       </ul>
       <p className="text-center">
         📷 {owner?.name} (photographer):{" "}
-        <b className="text-[#e8c867]">
+        <b className="text-[#694083]">
           +<CountUp to={r.ownerPoints} delay={r.guesses.length * 250 + 300} />
         </b>
       </p>

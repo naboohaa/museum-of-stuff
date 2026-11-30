@@ -1,71 +1,52 @@
 import React, { useEffect, useState } from "react";
+import { Check, Pencil, Search } from "lucide-react";
 import { socket } from "../../socket.js";
 import Countdown from "../Countdown.jsx";
+import { CONFIG } from "../../../../shared/constants.js";
+
 export default function Guessing({ room, myId }) {
   const photo = room.photos[room.currentPhotoIndex];
   const [text, setText] = useState("");
-  const sent = (room.guessedPlayerIds || []).includes(myId);
-  useEffect(() => {
-    setText("");
-  }, [photo?.id]);
+  const guessed = room.guessedPlayerIds || [];
+  const sent = guessed.includes(myId);
+  useEffect(() => setText(""), [photo?.id]);
   if (!photo) return null;
+
+  const owner = room.players.find(player => player.id === photo.ownerId);
+  const exhibits = room.photos.filter(item => item.ownerId === photo.ownerId);
+  const number = exhibits.findIndex(item => item.id === photo.id) + 1;
   const isOwner = photo.ownerId === myId;
-  const owner = room.players.find((p) => p.id === photo.ownerId);
-  const exhibits = room.photos.filter((p) => p.ownerId === photo.ownerId);
-  const exhibitNumber = exhibits.findIndex((p) => p.id === photo.id) + 1;
-  const submit = (event) => {
+
+  function submit(event) {
     event.preventDefault();
     const guess = text.trim();
-
     if (!guess || sent) return;
-
     socket.emit("submitGuess", { photoId: photo.id, text: guess });
-  };
+  }
+
   return (
-    <section className="space-y-4">
-      <p className="text-center text-sm opacity-70">
-        {owner?.name}’s exhibition · Artifact {exhibitNumber} of{" "}
-        {exhibits.length}
-      </p>
-      <div className="panel p-2">
-        <img
-          alt="The artifact to interpret"
-          src={photo.imageDataUrl}
-          className="w-full max-h-[50vh] object-contain rounded-lg"
-        />
-      </div>
-      <Countdown phaseEndsAt={room.phaseEndsAt} total={room.phaseSeconds || 20} />
-      {isOwner ? (
-        <div className="panel text-center">
-          <div className="text-5xl mb-2 flicker">🔬</div>
-          <p className="title text-xl">Your artifact is being studied…</p>
-        </div>
-      ) : sent ? (
-        <div className="panel text-center pop">
-          <p className="title text-xl accent">THEORY SUBMITTED</p>
-          {text && <p className="mt-2 italic">“{text}”</p>}
+    <section className="gallery-screen space-y-4">
+      <Countdown phaseEndsAt={room.phaseEndsAt} total={CONFIG.GUESS_TIME} />
+      <figure className="gallery-display">
+        <div className="gallery-frame"><img src={photo.imageDataUrl} alt="Artifact to interpret" /></div>
+        <figcaption>{owner?.name}’s exhibition · Artifact {number} of {exhibits.length}</figcaption>
+      </figure>
+      {isOwner || sent ? (
+        <div className="panel gallery-confirmation" role="status">
+          {isOwner ? <Search aria-hidden="true" /> : <Check aria-hidden="true" />}
+          <h2 className="title">{isOwner ? "Historians are studying your artifact" : "Theory submitted"}</h2>
+          {sent && text.trim() && <p>“{text.trim()}”</p>}
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-3">
-          <h2 className="title text-xl text-center">
-            Year 2126. What was this ancient artifact used for?
-          </h2>
-          <input
-            className="field"
-            autoFocus
-            maxLength={140}
-            placeholder="e.g. a helmet for tiny kings"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <button className="btn" disabled={!text.trim()}>
-            SUBMIT THEORY
-          </button>
+        <form className="panel gallery-form gallery-notebook" onSubmit={submit}>
+          <h1 className="title"><Pencil aria-hidden="true" /> What was it used for?</h1>
+          <label htmlFor="artifact-theory">Your theory</label>
+          <textarea id="artifact-theory" className="field" rows={2} maxLength={140} placeholder="A ceremonial helmet for tiny kings…" value={text} onChange={event => setText(event.target.value)} />
+          <p className="gallery-count">{text.length}/140</p>
+          <button className="btn" type="submit" disabled={!text.trim()}>Submit theory</button>
         </form>
       )}
-      <p className="text-center text-sm opacity-60">
-        {(room.guessedPlayerIds || []).length} theories submitted
-      </p>
+      <p className="gallery-status">{guessed.length} {guessed.length === 1 ? "theory" : "theories"} submitted</p>
     </section>
   );
 }
